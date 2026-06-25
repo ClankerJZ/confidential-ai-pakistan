@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Confidential AI · On-Premise LLM Fine-Tuning for Pakistani Enterprises</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0c12;
+    --surface: #11141e;
+    --surface-raised: #161b28;
+    --border: #1e2540;
+    --ink: #e2e6f0;
+    --ink-dim: #8892a8;
+    --accent: #6c5ce7;
+    --accent-glow: rgba(108, 92, 231, 0.15);
+    --green: #00ce9a;
+    --amber: #fdcb6e;
+    --red: #e17055;
+    --slide-w: 1920px;
+    --slide-h: 1080px;
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: #060810;
+    font-family: 'Inter', -apple-system, sans-serif;
+    overflow: hidden;
+    color: var(--ink);
+  }
+
+  /* Slide container */
+  .stage {
+    position: relative;
+    width: 100vw; height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .slide {
+    position: relative;
+    width: var(--slide-w); height: var(--slide-h);
+    max-width: 100vw; max-height: 100vh;
+    transform-origin: center center;
+    background: var(--bg);
+    border-radius: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 0 80px rgba(108,92,231,0.06);
+  }
+
+  .slide-inner {
+    position: relative;
+    width: 100%; height: 100%;
+    padding: 80px 100px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Navigation */
+  .nav {
+    position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 16px;
+    z-index: 100;
+    background: rgba(10,12,18,0.85);
+    backdrop-filter: blur(12px);
+    padding: 10px 20px;
+    border-radius: 40px;
+    border: 1px solid var(--border);
+  }
+  .nav button {
+    background: none; border: none; color: var(--ink-dim);
+    font-size: 18px; cursor: pointer; padding: 6px 12px;
+    border-radius: 20px; transition: all .2s;
+    font-family: inherit;
+  }
+  .nav button:hover { color: var(--ink); background: var(--surface-raised); }
+  .nav .counter { color: var(--ink-dim); font-size: 13px; font-weight: 500; min-width: 50px; text-align: center; }
+  .nav .dots { display: flex; gap: 6px; }
+  .nav .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--border); cursor: pointer; transition: all .3s;
+  }
+  .nav .dot.active { background: var(--accent); box-shadow: 0 0 8px var(--accent-glow); }
+
+  /* Typography */
+  h1 { font-size: 72px; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; }
+  h2 { font-size: 48px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
+  h3 { font-size: 28px; font-weight: 600; line-height: 1.3; }
+  h4 { font-size: 20px; font-weight: 600; line-height: 1.4; }
+  p, li { font-size: 20px; line-height: 1.6; color: var(--ink-dim); }
+  .small { font-size: 16px; line-height: 1.5; color: var(--ink-dim); }
+  .accent { color: var(--accent); }
+  .green { color: var(--green); }
+  .amber { color: var(--amber); }
+
+  /* Layout helpers */
+  .flex { display: flex; }
+  .flex-1 { flex: 1; }
+  .gap-8 { gap: 8px; }
+  .gap-16 { gap: 16px; }
+  .gap-24 { gap: 24px; }
+  .gap-32 { gap: 32px; }
+  .gap-48 { gap: 48px; }
+  .items-center { align-items: center; }
+  .justify-between { justify-content: space-between; }
+  .justify-center { justify-content: center; }
+  .flex-col { flex-direction: column; }
+  .mt-auto { margin-top: auto; }
+  .mb-auto { margin-bottom: auto; }
+  .text-center { text-align: center; }
+  .w-full { width: 100%; }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 32px;
+  }
+  .card-raised {
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 32px;
+  }
+
+  /* Grid */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; }
+  .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 20px; }
+
+  /* Stat */
+  .stat-value { font-size: 48px; font-weight: 800; line-height: 1; }
+  .stat-label { font-size: 15px; color: var(--ink-dim); margin-top: 6px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; }
+
+  /* Tags */
+  .tag {
+    display: inline-block;
+    padding: 4px 14px;
+    border-radius: 100px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .tag-green { background: rgba(0,206,154,0.12); color: var(--green); }
+  .tag-amber { background: rgba(253,203,110,0.12); color: var(--amber); }
+  .tag-accent { background: var(--accent-glow); color: var(--accent); }
+
+  /* Decorative */
+  .glow-line {
+    width: 80px; height: 4px;
+    background: var(--accent);
+    border-radius: 4px;
+    margin-bottom: 24px;
+    box-shadow: 0 0 20px var(--accent-glow);
+  }
+
+  /* Gradient text */
+  .gradient-text {
+    background: linear-gradient(135deg, #a78bfa, #6c5ce7, #5eead4);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Slide-specific backgrounds */
+  .bg-accent-glow {
+    position: absolute; top: -30%; right: -10%;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(108,92,231,0.08), transparent 70%);
+    pointer-events: none;
+  }
+  .bg-accent-glow-2 {
+    position: absolute; bottom: -20%; left: -10%;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(0,206,154,0.06), transparent 70%);
+    pointer-events: none;
+  }
+
+  /* Table */
+  .table { width: 100%; border-collapse: collapse; }
+  .table th { text-align: left; padding: 12px 16px; font-size: 13px; font-weight: 600; color: var(--ink-dim); text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid var(--border); }
+  .table td { padding: 12px 16px; font-size: 16px; border-bottom: 1px solid rgba(30,37,64,0.5); }
+  .table tr:last-child td { border-bottom: none; }
+
+  /* Pipeline step */
+  .pipeline { display: flex; align-items: center; gap: 0; }
+  .pipeline .step {
+    flex: 1; text-align: center;
+    padding: 20px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    position: relative;
+  }
+  .pipeline .step:first-child { border-radius: 12px 0 0 12px; }
+  .pipeline .step:last-child { border-radius: 0 12px 12px 0; }
+  .pipeline .step:not(:last-child)::after {
+    content: '→';
+    position: absolute; right: -14px; top: 50%; transform: translateY(-50%);
+    color: var(--accent); font-size: 20px; font-weight: 700;
+    z-index: 2;
+  }
+  .pipeline .step-icon { font-size: 24px; margin-bottom: 8px; }
+  .pipeline .step-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink-dim); }
+
+  /* Pricing table */
+  .pricing-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 36px 32px;
+    text-align: center;
+    transition: all .3s;
+  }
+  .pricing-card.featured {
+    border-color: var(--accent);
+    background: var(--surface-raised);
+    box-shadow: 0 0 40px var(--accent-glow);
+    transform: scale(1.03);
+  }
+  .pricing-card .price { font-size: 42px; font-weight: 800; }
+  .pricing-card .price-sub { font-size: 14px; color: var(--ink-dim); }
+  .pricing-card ul { text-align: left; list-style: none; margin-top: 20px; }
+  .pricing-card ul li { padding: 8px 0; font-size: 15px; color: var(--ink-dim); }
+  .pricing-card ul li::before { content: '✓ '; color: var(--green); font-weight: 700; }
+
+  .btn-primary {
+    display: inline-block;
+    padding: 14px 40px;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 40px;
+    font-weight: 600;
+    font-size: 18px;
+    text-decoration: none;
+    transition: all .2s;
+    border: none;
+    cursor: pointer;
+  }
+  .btn-primary:hover {
+    box-shadow: 0 0 40px var(--accent-glow);
+    transform: translateY(-2px);
+  }
+
+  @media (max-width: 800px) {
+    .slide-inner { padding: 40px 32px; }
+    h1 { font-size: 36px; }
+    h2 { font-size: 28px; }
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .pipeline { flex-direction: column; }
+    .pipeline .step:not(:last-child)::after { content: '↓'; right: auto; bottom: -16px; top: auto; left: 50%; transform: translateX(-50%); }
+    .pricing-card.featured { transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage">
+  <div class="slide" id="slide-container"></div>
+</div>
+
+<div class="nav" id="nav">
+  <button id="prevBtn">←</button>
+  <div class="dots" id="dots"></div>
+  <span class="counter" id="counter">1 / 12</span>
+  <button id="nextBtn">→</button>
+</div>
+
+<script>
+const slides = [
+  // ---- SLIDE 1: TITLE ----
+  {
+    render() {
+      return `
+        <div class="slide-inner" style="justify-content:center;align-items:center;text-align:center;">
+          <div class="bg-accent-glow"></div>
+          <div style="max-width:1000px;">
+            <div style="display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:40px;">
+              <span class="tag tag-accent" style="font-size:14px;padding:6px 20px;">DGX Spark · Qwen3.6-27B · 128GB Unified Memory</span>
+            </div>
+            <h1 class="gradient-text" style="font-size:88px;margin-bottom:24px;">Confidential AI</h1>
+            <p style="font-size:22px;max-width:700px;margin:0 auto 48px;">
+              On-Premise LLM Fine-Tuning for<br>
+              Pakistani Banks, Law Firms &amp; Regulated Enterprises
+            </p>
+            <div style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap;">
+              <span class="tag tag-green" style="font-size:14px;padding:8px 20px;">🔐 Data Never Leaves Your Premises</span>
+              <span class="tag tag-amber" style="font-size:14px;padding:8px 20px;">🇵🇰 SBP &amp; PECA Compliant</span>
+              <span class="tag tag-accent" style="font-size:14px;padding:8px 20px;">Apache 2.0 · No API Fees</span>
+            </div>
+            <p style="margin-top:60px;font-size:15px;color:var(--ink-dim);">Pitch Deck · June 2026</p>
+          </div>
+        </div>
+      `;
+    }
+  },
+
+  // ---- SLIDE 2: THE PROBLEM ----
+  {
+    render() {
+      return `
+        <div class="slide-inner">
+          <div class="bg-accent-glow"></div>
+          <div class="glow-line"></div>
+          <h2>The Problem</h2>
+          <p style="font-size:22px;margin-top:8px;">Pakistani enterprises need AI but can't use cloud LLMs</p>
+          <div class="grid-2" style="margin-top:48px;flex:1;">
+            <div class="card" style="display:flex;flex-direction:column;gap:16px;">
+              <div style="font-size:40px;">🔐</div>
+              <h3>Data Sovereignty Risk</h3>
+              <p>SBP regulations require financial data to stay within Pakistan. Sending customer data to OpenAI/Claude abroad = regulatory and criminal exposure under PECA 2016.</p>
+              <div style="margin-top:auto;"><span class="tag tag-green">SBP BPRD Circular 01/2023</span></div>
+            </div>
+            <div class="card" style="display:flex;flex-direction:column;gap:16px;">
+              <div style="font-size:40px;">💰</div>
+              <h3>Unpredictable API Costs</h3>
+              <p>Cloud AI costs scale per-token. A law firm reviewing 100,000 contracts pays forever. With on-premise DGX Spark, you pay once and own the inference.</p>
+              <div style="margin-top:auto;"><span class="tag tag-amber">Fixed Cost · No Metering</span></div>
+            </div>
+            <div class="card" style="display:flex;flex-direction:column;gap:16px;">
+              <div style="font-size:40px;">⚖️</div>
+              <h3>Attorney-Client Privilege</h3>
+              <p>Law firms cannot expose confidential case documents to third-party cloud AI providers. The ethical duty of confidentiality demands on-premise processing.</p>
+              <div style="margin-top:auto;"><span class="tag tag-green">Pakistan Bar Council Rules</span></div>
+            </div>
+            <div class="card" style="display:flex;flex-direction:column;gap:16px;">
+              <div style="font-size:40px;">🇵🇰</div>
+              <h3>No Local Alternative Exists</h3>
+              <p>No company in Pakistan offers on-premise LLM fine-tuning. Systems Ltd, Afiniti, 10Pearls — all general IT shops. The market is wide open.</p>
+              <div style="margin-top:auto;"><span class="tag tag-amber">First-Mover Advantage</span></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+  },
+
+  // ---- SLIDE 3: SOLUTION ----
+  {
+    render() {
+      return `
+        <div class="slide-inner">
+          <div class="bg-accent-glow-2"></div>
+          <div class="glow-line"></div>
+          <h2>Our Solution</h2>
+          <p style="font-size:22px;margin-top:8px;">A turnkey on-premise AI appliance, purpose-built for regulated enterprises</p>
+          <div class="flex" style="margin-top:48px;flex:1;gap:48px;">
+            <div class="flex-1 flex flex-col gap-24">
+              <div class="card-raised flex flex-col" style="flex:1;">
+                <div style="font-size:36px;margin-bottom:12px;">🖥️</div>
+                <h3>NVIDIA DGX Spark</h3>
+                <p class="small" style="margin-top:8px;">GB10 Grace Blackwell Superchip · 128GB unified memory · 1 petaFLOP FP4<br>Fine-tunes models up to 70B params. Inference up to 200B params.</p>
+              </div>
+              <div class="card-raised flex flex-col" style="flex:1;">
+                <div style="font-size:36px;margin-bottom:12px;">🧠</div>
+                <h3>Qwen3.6-27B Model</h3>
+                <p class="small" style="margin-top:8px;">Apache 2.0 license · 262K token context · Vision-capable<br>Multilingual (119 languages incl. Urdu) · 5.68M+ HuggingFace downloads</p>
+              </div>
+            </div>
+            <div class="flex-1 flex flex-col gap-24">
+              <div class="card-raised flex flex-col" style="flex:1;">
+                <div style="font-size:36px;margin-bottom:12px;">🔗</div>
+                <h3>Custom Fine-Tuning</h3>
+                <p class="small" style="margin-top:8px;">We fine-tune Qwen3.6 on your documents — contracts, regulations, case law, policies — using QLoRA. Training takes hours, not weeks.</p>
+              </div>
+              <div class="card-raised flex flex-col" style="flex:1;">
+                <div style="font-size:36px;margin-bottom:12px;">🔐</div>
+                <h3>Zero Data Leakage</h3>
+                <p class="small" style="margin-top:8px;">The Spark sits in your server room. All processing happens on-premise. No data ever transits the internet. Fully SBP-compliant for material workloads.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+  },
+
+  // ---- SLIDE 4: WHY DGX SPARK ----
+  {
+    render() {
+      return `
+        <div class="slide-inner">
+          <div class="bg-accent-glow"></div>
+          <div class="glow-line"></div>
+          <h2>Why DGX Spark?</h2>
+          <p style="font-size:22px;margin-top:8px;">Desktop-class hardware with datacenter-class AI capability</p>
+          <div class="grid-4" style="margin-top:40px;">
+            <div class="card" style="text-align:center;">
+              <div class="stat-value gradient-text">128 GB</div>
+              <div class="stat-label">Unified Memory<br><span class="small">Coherent CPU+GPU memory pool</span></div>
+            </div>
+            <div class="card" style="text-align:center;">
+              <div class="stat-value gradient-text">1</div>
+              <div class="stat-label">PetaFLOP<br><span class="small">AI performance at FP4</span></div>
+            </div>
+            <div class="card" style="text-align:center;">
+              <div class="stat-value gradient-text">70B</div>
+              <div class="stat-label">Fine-Tuning Capacity<br><span class="small">Models up to 70B params</span></div>
+            </div>
+            <div class="card" style="text-align:center;">
+              <div class="stat-value gradient-text">200B</div>
+              <div class="stat-label">Inference Capacity<br><span class="small">Single-unit inference</span></div>
+            </div>
+          </div>
+          <div class="card" style="margin-top:24px;">
+            <div class="flex items-center justify-between" style="flex-wrap:wrap;gap:16px;">
+              <div><strong>GB10 Grace Blackwell Superchip</strong><br><span class="small">ARM Grace CPU + Blackwell GPU in a unified package</span></div>
+              <div><strong>2× ConnectX Networking</strong><br><span class="small">Link two Sparks for 405B-parameter models</span></div>
+              <div><strong>~$3-4K Hardware</strong><br><span class="small">One-time cost, zero recurring API fees</span></div>
+            </div>
+          </div>
+          <div style="margin-top:24px;padding:16px 24px;background:rgba(0,206,154,0.06);border:1px solid rgba(0,206,154,0.2);border-radius:12px;">
+            <p style="font-size:16px;font-weight:500;color:var(--green);">
+              ✅ A single DGX Spark can fine-tune Qwen3.6-27B (14GB at 4-bit) with <strong>over 100GB of headroom</strong> for long context and batch processing.
+            </p>
+          </div>
+        </div>
+      `;
+    }
+  },
+
+  // ---- SLIDE 5: PIPELINE / HOW IT WORKS ----
+  {
+    render() {
+      return `
+        <div class="slide-inner">
+          <div class="bg-accent-glow-2"></div>
+          <div class="glow-line"></div>
+          <h2>How It Works</h2>
+          <p style="font-size:22px;margin-top:8px;">From deployment to production in 10 weeks</p>
+          <div class="pipeline" style="margin-top:48px;">
+            <div class="step">
+              <div class="step-icon">📦</div>
+              <div class="step-label">Deploy Spark</div>
+              <p class="small" style="margin-top:4px;">On-site installation<br>in your server room</p>
+            </div>
+            <div class="step">
+              <div class="step-icon">📄</div>
+              <div class="step-label">Upload Documents</div>
+              <p class="small" style="margin-top:4px;">Contracts, policies,<br>judgments, circulars</p>
+            </div>
+            <div class="step">
+              <div class="step-icon">⚙️</div>
+              <div class="step-label">Fine-Tune</div>
+              <p class="small" style="margin-top:4px;">QLoRA training<br>2-6 hours per dataset</p>
+            </div>
+            <div class="step">
+              <div class="step-icon">🔗</div>
+              <div class="step-label">RAG Pipeline</div>
+              <p class="small" style="margin-top:4px;">Vector search +<br>context retrieval</p>
+            </div>
+            <div class="step">
+              <div class="step-icon">💬</div>
+              <div class="step-label">Serve API</div>
+              <p class="small" style="margin-top:4px;">OpenAI-compatible<br>endpoint on LAN</p>
+            </div>
+            <div class="step">
+              <div class="step-icon">🚀</div>
+              <div class="step-label">Go Live</div>
+              <p class="small" style="margin-top:4px;">Web UI, Slack bot,<br>internal portal</p>
+            </div>
+          </div>
+          <div class="grid-2" style="margin-top:40px;flex:1;">
+            <div class="card">
+              <h4>For Law Firms</h4>
+              <ul style="list-style:none;margin-top:12px;">
+                <li style="padding:6px 0;font-size:16px;color:var(--ink-dim);">📋 Contract review &amp; clause extraction</li>
+                <li style="padding:6px 0;font-size:16px;color:var(--ink-dim);">⚖️ Case law retrieval from Pakistani courts</li>
+                <li style="padding:6px 0;font-size:16px;color:var(--ink-dim);">🔍 Due diligence document analysis</li>
+                <li style="padding:6px 0;font-size:16px;color:var(--ink-dim);">✍️ Drafting memos &amp; legal opinions</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h4>For Banks</h4>
+              <ul style="list-style:none;margin-top:12px;">
+                <li style="padding:6px 0;font-size:16px;color:var(--ink-dim);">📊 KYC/AML compliance document review</li>
+                <li style="padding:6px 0;font-size:16px;color:var(--ink-dim);">🏦 Regulatory circular Q&amp;A (SBP, SECP)</li>
+                <li style="padding:6px 0;font-size:16px;color:var(--ink-dim);">📈 Credit report summarization</li>
+                <li style="padding:6px 0;font-size:16px;color:var(--ink-dim);">🔐 Secure internal knowledge base</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+  },
+
+  // ---- SLIDE 6: REGULATORY MOAT ----
+  {
+    render() {
+      return `
+        <div class="slide-inner">
+          <div class="bg-accent-glow"></div>
+          <div class="glow-line"></div>
+          <h2>Regulatory Moat</h2>
+          <p style="font-size:22px;margin-top:8px;">Why Pakistani enterprises <em>must</em> buy on-premise AI</p>
+          <div class="grid-2" style="margin-top:40px;flex:1;">
+            <div class="card">
+              <div class="flex items-center gap-16" style="margin-bottom:20px;">
+                <span style="font-size:36px;">🏛️</span>
+                <h3>SBP Regulations</h3>
+              </div>
+              <p class="small"><strong>BPRD Circular 01/2023:</strong> "Framework on Outsourcing to Cloud Service Providers"</p>
+              <ul style="list-style:none;margin-top:16px;">
+                <li style="padding:8px 0;font-size:16px;color:var(--ink-dim);border-bottom:1px solid rgba(30,37,64,0.3);">❌ Core banking data CANNOT be sent to foreign cloud providers</li>
+                <li style="padding:8px 0;font-size:16px;color:var(--ink-dim);border-bottom:1px solid rgba(30,37,64,0.3);">❌ Cross-border data transfer heavily restricted for material workloads</li>
+                <li style="padding:8px 0;font-size:16px;color:var(--ink-dim);">✅ On-premise deployment is the preferred compliant option</li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="flex items-center gap-16" style="margin-bottom:20px;">
+                <span style="font-size:36px;">⚡</span>
+                <h3>PECA 2016</h3>
+              </div>
+              <ul style="list-style:none;margin-top:16px;">
+                <li style="padding:8px 0;font-size:16px;color:var(--ink-dim);border-bottom:1px solid rgba(30,37,64,0.3);">Criminal penalties for unauthorized data access &amp; breaches</li>
+                <li style="padding:8px 0;font-size:16px;color:var(--ink-dim);border-bottom:1px solid rgba(30,37,64,0.3);">Prosecutable by FIA — sending client data abroad creates criminal exposure for law firms</li>
+                <li style="padding:8px 0;font-size:16px;color:var(--ink-dim);">Amended 2025 — expanded scope, increased penalties</li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="flex items-center gap-16" style="margin-bottom:20px;">
+                <span style="font-size:36px;">📋</span>
+                <h3>PDPB 2023 (Pending)</h3>
+              </div>
+              <ul style="list-style:none;margin-top:16px;">
+                <li style="padding:8px 0;font-size:16px;color:var(--ink-dim);border-bottom:1px solid rgba(30,37,64,0.3);">Pakistan's GDPR — data subject rights, consent, breach notification</li>
+                <li style="padding:8px 0;font-size:16px;color:var(--ink-dim);border-bottom:1px solid rgba(30,37,64,0.3);">Cross-border transfer restrictions + adequacy requirements</li>
+                <li style="padding:8px 0;font-size:16px;color:var(--ink-dim);">⚠️ Passage will be the biggest sales catalyst for on-prem AI</li>
+              </ul>
+            </div>
+            <div class="card-raised" style="display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border-color:var(--accent);">
+              <div style="font-size:48px;margin-bottom:12px;">🛡️</div>
+              <h3 style="font-size:24px;">Your Compliance Advantage</h3>
+              <p class="small" style="margin-top:8px;max-width:300px;">
+                Every client who signs with you avoids regulatory risk. This isn't a nice-to-have — it's a compliance necessity.
+              </p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+  },
+
+  // ---- SLIDE 7: MARKET OPPORTUNITY ----
+  {
+    render() {
+      return `
+        <div class="slide-inner">
+          <div class="bg-accent-glow-2"></div>
+          <div class="glow-line"></div>
+          <h2>Market Opportunity</h2>
+          <p style="font-size:22px;margin-top:8px;">Pakistan's enterprise AI market is virtually untapped</p>
+          <div class="grid-3" style="margin-top:40px;">
+            <div class="card" style="text-align:center;">
+              <div class="stat-value gradient-text">36+</div>
+              <div class="stat-label">Banking Entities<br><span class="small">Commercial, Islamic, Foreign, DFIs</span></div>
+              <div style="margin-top:12px;"><span class="tag tag-accent">Annual IT spend: $300-500M</span></div>
+            </div>
+            <div class="card" style="text-align:center;">
+              <div class="stat-value gradient-text">500+</div>
+              <div class="stat-label">Corporate Law Firms<br><span class="small">Karachi, Lahore, Islamabad</span></div>
+              <div style="margin-top:12px;"><span class="tag tag-amber">200K+ lawyers nationwide</span></div>
+            </div>
+            <div class="card" style="text-align:center;">
+              <div class="stat-value gradient-text">$0</div>
+              <div class="stat-label">Local Competitors<br><span class="small">Offering on-prem LLM fine-tuning</span></div>
+              <div style="margin-top:12px;"><span class="tag tag-green">First-mover opportunity</span></div>
+            </div>
+          </div>
+          <div class="grid-3" style="margin-top:20px;">
+            <div class="card" style="text-align:center;">
+              <div class="stat-value gradient-text">~5-20M</div>
+              <div class="stat-label">Addressable Market (Yr 1)<br><span class="small">Conservative TAM estimate (USD)</span></div>
+            </div>
+            <div class="card" style="text-align:center;">
+              <div class="stat-value gradient-text">17K+</div>
+              <div class="stat-label">IT Companies<br><span class="small">Registered with PSEB — potential channel partners</span></div>
+            </div>
+            <div class="card" style="text-align:center;">
+              <div class="stat-value gradient-text">119</div>
+              <div class="stat-label">Languages Supported<br><span class="small">Urdu + English + 117 others</span></div>
+            </div>
+          </div>
+          <div class="card" style="margin-top:20px;padding:16px 24px;border-color:rgba(108,92,231,0.3);">
+            <div class="flex items-center gap-16">
+              <span style="font-size:28px;">🎯</span>
+              <p style="font-size:16px;color:var(--ink);margin:0;">
+                <strong>Ideal First Customers:</strong> SBP-regulated banks with existing compliance teams · Law firms handling sensitive M&A/corporate work · Insurance companies under SECP data rules
+              </p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+  },
+
+  // ---- SLIDE 8: PRICING ----
+  {
+    render() {
+      return `
+        <div class="slide-inner">
+          <div class="bg-accent-glow"></div>
+          <div class="glow-line"></div>
+          <h2>Pricing Tiers</h2>
+          <p style="font-size:22px;margin-top:8px;">Flexible options for every enterprise budget</p>
+          <div class="grid-3" style="margin-top:40px;flex:1;align-items:stretch;">
+            <div class="pricing-card flex flex-col">
+              <h3 style="font-size:22px;">Starter</h3>
+              <div class="price gradient-text" style="margin-top:16px;">₨ 3-5M</div>
+              <div class="price-sub">~$11K-18K · One-time</div>
+              <ul>
+                <li>1× DGX Spark deployed on-site</li>
+                <li>Qwen3.6-27B fine-tuned on your data</li>
+                <li>3 use-case specific queries</li>
+                <li>Basic web UI + API access</li>
+                <li>3 months support included</li>
+              </ul>
+              <div class="mt-auto" style="margin-top:24px;">
+                <span class="tag tag-amber">Small law firms</span>
+              </div>
+            </div>
+            <div class="pricing-card featured flex flex-col">
+              <div><span class="tag tag-accent" style="font-size:12px;">RECOMMENDED</span></div>
+              <h3 style="font-size:22px;margin-top:8px;">Professional</h3>
+              <div class="price gradient-text" style="margin-top:16px;">₨ 8-15M</div>
+              <div class="price-sub">~$29K-54K · Annual contract</div>
+              <ul>
+                <li>1-2× DGX Sparks</li>
+                <li>Custom QLoRA fine-tuning pipeline</li>
+                <li>Full RAG pipeline (PDF, DOCX, scanned)</li>
+                <li>Dedicated web portal + Slack/Teams bot</li>
+                <li>Quarterly model retraining</li>
+                <li>Audit logging &amp; compliance reports</li>
+              </ul>
+              <div class="mt-auto" style="margin-top:24px;">
+                <span class="tag tag-green">Mid-size banks · Legal depts</span>
+              </div>
+            </div>
+            <div class="pricing-card flex flex-col">
+              <h3 style="font-size:22px;">Enterprise</h3>
+              <div class="price gradient-text" style="margin-top:16px;">₨ 20-40M</div>
+              <div class="price-sub">~$72K-144K · Annual contract</div>
+              <ul>
+                <li>2-4× DGX Sparks (multi-model)</li>
+                <li>Multi-department model deployment</li>
+                <li>Custom security hardening + penetration testing</li>
+                <li>24/7 support + dedicated account manager</li>
+                <li>On-site training for staff</li>
+                <li>ISO 27001-ready documentation</li>
+              </ul>
+              <div class="mt-auto" style="margin-top:24px;">
+                <span class="tag tag-green">Tier 1 banks · Telecoms · Gov</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+  },
+
+  // ---- SLIDE 9: COMPETITION ----
+  {
+    render() {
+      return `
+        <div class="slide-inner">
+          <div class="bg-accent-glow-2"></div>
+          <div class="glow-line"></div>
+          <h2>Competitive Landscape</h2>
+          <p style="font-size:22px;margin-top:8px;">No one is doing what we're doing in Pakistan</p>
+          <table class="table" style="margin-top:32px;">
+            <thead>
+              <tr><th>Company</th><th>On-Prem LLM?</th><th>Pakistan?</th><th>Fine-Tuning?</th><th>SBP Compliant?</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Confidential AI</strong> ← You</td><td style="color:var(--green);">✅ Yes</td><td style="color:var(--green);">✅ Yes</td><td style="color:var(--green);">✅ Yes</td><td style="color:var(--green);">✅ Yes</td></tr>
+              <tr><td>Together AI</td><td style="color:var(--red);">❌ Cloud</td><td style="color:var(--red);">❌</td><td style="color:var(--green);">✅</td><td style="color:var(--red);">❌</td></tr>
+              <tr><td>Fireworks AI</td><td style="color:var(--red);">❌ Cloud</td><td style="color:var(--red);">❌</td><td style="color:var(--green);">✅</td><td style="color:var(--red);">❌</td></tr>
+              <tr><td>OpenAI / Anthropic</td><td style="color:var(--red);">❌ Cloud</td><td style="color:var(--red);">❌</td><td style="color:var(--amber);">⚠️ Limited</td><td style="color:var(--red);">❌</td></tr>
+              <tr><td>Systems Ltd</td><td style="color:var(--red);">❌</td><td style="color:var(--green);">✅ Yes</td><td style="color:var(--red);">❌</td><td style="color:var(--amber);">IT only</td></tr>
+              <tr><td>Afiniti</td><td style="color:var(--red);">❌</td><td style="color:var(--green);">✅ Yes</td><td style="color:var(--red);">❌</td><td style="color:var(--amber);">Analytics only</td></tr>
+              <tr><td>Sarvam AI (India)</td><td style="color:var(--red);">❌ Cloud</td><td style="color:var(--red);">❌ India</td><td style="color:var(--green);">✅</td><td style="color:var(--red);">❌</td></tr>
+            </tbody>
+          </table>
+          <div class="card-raised" style="margin-top:24px;border-color:var(--accent);padding:20px 28px;">
+            <div class="flex items-center gap-16">
+              <span style="font-size:32px;">🏆</span>
+              <div>
+                <p style="font-size:18px;font-weight:600;color:var(--ink);margin:0;">Clear Differentiation</p>
+                <p class="small" style="margin:4px 0 0;">We're the only company delivering <strong>on-premise LLM fine-tuning + SBP compliance + local presence</strong> in Pakistan. Our nearest "competitor" doesn't exist yet.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+  },
+
+  // ---- SLIDE 10: TIMELINE ----
+  {
+    render() {
+      return `
+        <div class="slide-inner">
+          <div class="bg-accent-glow"></div>
+          <div class="glow-line"></div>
+          <h2>Implementation Timeline</h2>
+          <p style="font-size:22px;margin-top:8px;">From idea to first live client in 10 weeks</p>
+          <div class="flex flex-col" style="margin-top:40px;flex:1;gap:12px;">
+            ${[
+              ['Week 1-2', 'Hardware arrives · DGX OS setup · CUDA · Docker', '🟢'],
+              ['Week 3-4', 'Qwen3.6-27B quantized + vLLM inference server running', '🟢'],
+              ['Week 5-6', 'Public Pakistani legal dataset prepped · QLoRA fine-tuned adapter working', '🟡'],
+              ['Week 7-8', 'RAG pipeline built · Web UI prototype · Demo ready', '🟡'],
+              ['Week 9-10', 'Security audit · Pilot deployment at first client', '🔵'],
+            ].map(([w, desc, dot]) => `
+              <div class="flex items-center gap-24" style="padding:16px 20px;background:var(--surface);border:1px solid var(--border);border-radius:12px;">
+                <div style="min-width:100px;font-weight:700;font-size:16px;color:var(--accent);">${w}</div>
+                <div style="flex:1;font-size:16px;color:var(--ink-dim);">${desc}</div>
+                <div style="font-size:24px;">${dot}</div>
+              </div>
+            `).join('')}
+          </div>
+          <div style="margin-top:16px;padding:16px 24px;background:rgba(108,92,231,0.06);border:1px solid rgba(108,92,231,0.2);border-radius:12px;">
+            <p style="font-size:15px;color:var(--ink-dim);">
+              <strong>Initial Investment:</strong> ~$3,200-4,200 (one DGX Spark + peripherals) · <strong>Time to first revenue:</strong> ~10 weeks
+            </p>
+          </div>
+        </div>
+      `;
+    }
+  },
+
+  // ---- SLIDE 11: FINANCIALS ----
+  {
+    render() {
+      return `
+        <div class="slide-inner">
+          <div class="bg-accent-glow-2"></div>
+          <div class="glow-line"></div>
+          <h2>Financial Snapshot</h2>
+          <p style="font-size:22px;margin-top:8px;">A single client covers the entire R&D investment</p>
+          <div class="grid-2" style="margin-top:40px;flex:1;">
+            <div class="card">
+              <h3>Unit Economics</h3>
+              <table class="table" style="margin-top:16px;">
+                <tr><td>DGX Spark hardware</td><td style="text-align:right;font-weight:600;">~$3,500</td></tr>
+                <tr><td>Fine-tuning engineering (1 week)</td><td style="text-align:right;font-weight:600;">~$2,000</td></tr>
+                <tr><td>Deployment &amp; travel</td><td style="text-align:right;font-weight:600;">~$500</td></tr>
+                <tr><td style="border-bottom:2px solid var(--border);">Ongoing support (6 mo)</td><td style="text-align:right;font-weight:600;border-bottom:2px solid var(--border);">~$1,000</td></tr>
+                <tr><td><strong>Total cost per client</strong></td><td style="text-align:right;font-weight:700;font-size:20px;color:var(--amber);"><strong>~$7,000</strong></td></tr>
+                <tr><td><strong>Average deal size (Pro tier)</strong></td><td style="text-align:right;font-weight:700;font-size:20px;color:var(--green);"><strong>~$40,000</strong></td></tr>
+                <tr><td><strong>Gross margin</strong></td><td style="text-align:right;font-weight:700;font-size:20px;color:var(--green);"><strong>~82%</strong></td></tr>
+              </table>
+            </div>
+            <div class="card">
+              <h3>Revenue Scenarios</h3>
+              <div style="margin-top:24px;">
+                <div class="flex justify-between items-center" style="margin-bottom:16px;">
+                  <span style="font-size:18px;font-weight:600;">Conservative</span>
+                  <span style="font-size:24px;font-weight:800;color:var(--amber);">₨ 15M</span>
+                </div>
+                <p class="small">3 clients @ Pro tier · $87K USD</p>
+                <div style="height:1px;background:var(--border);margin:16px 0;"></div>
+                <div class="flex justify-between items-center" style="margin-bottom:16px;">
+                  <span style="font-size:18px;font-weight:600;">Moderate</span>
+                  <span style="font-size:24px;font-weight:800;color:var(--green);">₨ 50M</span>
+                </div>
+                <p class="small">5 clients mixed tiers · $180K USD</p>
+                <div style="height:1px;background:var(--border);margin:16px 0;"></div>
+                <div class="flex justify-between items-center" style="margin-bottom:16px;">
+                  <span style="font-size:18px;font-weight:600;">Aggressive</span>
+                  <span style="font-size:24px;font-weight:800;color:var(--accent);">₨ 150M+</span>
+                </div>
+                <p class="small">10+ clients incl. 2 Enterprise · $540K+ USD</p>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:16px;padding:12px 20px;background:rgba(0,206,154,0.06);border:1px solid rgba(0,206,154,0.2);border-radius:10px;">
+            <p style="font-size:15px;color:var(--green);">
+              <strong>Break-even:</strong> 1 Professional-tier client → recoups all R&D + hardware + 6 months runway
+            </p>
+          </div>
+        </div>
+      `;
+    }
+  },
+
+  // ---- SLIDE 12: ASK / CLOSE ----
+  {
+    render() {
+      return `
+        <div class="slide-inner" style="justify-content:center;align-items:center;text-align:center;">
+          <div class="bg-accent-glow"></div>
+          <div style="max-width:900px;">
+            <div style="font-size:60px;margin-bottom:24px;">🚀</div>
+            <h2 style="font-size:56px;" class="gradient-text">Let's Build This</h2>
+            <p style="font-size:22px;margin-top:16px;max-width:600px;margin-left:auto;margin-right:auto;">
+              Pakistan's first on-premise LLM fine-tuning service for regulated enterprises.
+            </p>
+            <div class="grid-2" style="margin-top:48px;text-align:left;">
+              <div class="card">
+                <h4>Immediate Next Steps</h4>
+                <ol style="margin-top:16px;padding-left:20px;">
+                  <li style="padding:8px 0;font-size:16px;color:var(--ink-dim);">✅ Order the DGX Spark ($3-4K)</li>
+                  <li style="padding:8px 0;font-size:16px;color:var(--ink-dim);">✅ Download Qwen3.6-27B &amp; verify fine-tuning pipeline</li>
+                  <li style="padding:8px 0;font-size:16px;color:var(--ink-dim);">✅ Build demo (legal document Q&A)</li>
+                  <li style="padding:8px 0;font-size:16px;color:var(--ink-dim);">✅ Reach out to 5 pilot clients</li>
+                </ol>
+              </div>
+              <div class="card">
+                <h4>Key Assumptions to Validate</h4>
+                <ul style="margin-top:16px;list-style:none;">
+                  <li style="padding:8px 0;font-size:16px;color:var(--ink-dim);">📊 Qwen3.6 Urdu-English legal performance</li>
+                  <li style="padding:8px 0;font-size:16px;color:var(--ink-dim);">📊 DGX Spark shipping to Pakistan (export controls)</li>
+                  <li style="padding:8px 0;font-size:16px;color:var(--ink-dim);">📊 Client willingness to pay at proposed tiers</li>
+                  <li style="padding:8px 0;font-size:16px;color:var(--ink-dim);">📊 PDPB 2023 passage timeline</li>
+                </ul>
+              </div>
+            </div>
+            <div style="margin-top:48px;">
+              <p style="font-size:18px;color:var(--ink-dim);margin-bottom:24px;">
+                "Every bank and law firm in Pakistan with sensitive data needs this.<br>
+                They just don't know it exists yet."
+              </p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+  },
+];
+
+// ---- Rendering engine ----
+let current = 0;
+
+const container = document.getElementById('slide-container');
+const dotsEl = document.getElementById('dots');
+const counterEl = document.getElementById('counter');
+
+function render() {
+  const slide = slides[current];
+  container.innerHTML = slide.render ? slide.render() : `<div class="slide-inner"><h2>Slide ${current+1}</h2></div>`;
+  
+  // Scale to fit viewport
+  const scaleX = window.innerWidth / 1920;
+  const scaleY = window.innerHeight / 1080;
+  const scale = Math.min(scaleX, scaleY, 1.0);
+  container.style.transform = `scale(${scale})`;
+  
+  updateNav();
+}
+
+function updateNav() {
+  dotsEl.innerHTML = slides.map((_, i) =>
+    `<div class="dot ${i === current ? 'active' : ''}" data-idx="${i}"></div>`
+  ).join('');
+  counterEl.textContent = `${current + 1} / ${slides.length}`;
+  
+  dotsEl.querySelectorAll('.dot').forEach(d => {
+    d.addEventListener('click', () => { current = parseInt(d.dataset.idx); render(); });
+  });
+}
+
+document.getElementById('prevBtn').addEventListener('click', () => {
+  if (current > 0) { current--; render(); }
+});
+document.getElementById('nextBtn').addEventListener('click', () => {
+  if (current < slides.length - 1) { current++; render(); }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
+    e.preventDefault(); if (current < slides.length - 1) { current++; render(); }
+  }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+    e.preventDefault(); if (current > 0) { current--; render(); }
+  }
+});
+
+window.addEventListener('resize', () => {
+  const scaleX = window.innerWidth / 1920;
+  const scaleY = window.innerHeight / 1080;
+  const scale = Math.min(scaleX, scaleY, 1.0);
+  container.style.transform = `scale(${scale})`;
+});
+
+// Restore from localStorage
+const saved = localStorage.getItem('pitchSlide');
+if (saved) { current = parseInt(saved); }
+render();
+
+// Save on change
+const origRender = render;
+render = function() {
+  origRender.call(this);
+  localStorage.setItem('pitchSlide', current);
+};
+</script>
+</body>
+</html>
